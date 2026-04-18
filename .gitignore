@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+.env
+.venv/
+venv/
+
+downloads/*
+!downloads/.gitkeep
+uploads/*
+!uploads/.gitkeep
+utils/metadata/*
+!utils/metadata/.gitkeep
+utils/cloud_store/*
+!utils/cloud_store/.gitkeep

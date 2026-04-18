@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laboratory SaaS Cloud Controller</title>
+  <link rel="stylesheet" href="/static/css/custom.css">
+</head>
+<body class="controller-shell">
+  <main class="page-shell">
+    <section class="hero-panel">
+      <div class="hero-copy">
+        <p class="eyebrow">Private Cloud over Laboratory LAN</p>
+        <h1>SaaS Cloud Controller with Encrypted HDFS Storage</h1>
+        <p class="hero-text">
+          Upload a file, divide it into blocks, encrypt each block, store it on HDFS or local fallback storage, then rebuild the original file securely on download.
+        </p>
+        <div class="hero-pills">
+          <span class="hero-pill">{{ storage_mode }}</span>
+          <span class="hero-pill">{{ encryption_label }} Encryption</span>
+          <span class="hero-pill">{{ integrity_label }} Validation</span>
+          <span class="hero-pill">Block Size {{ block_size|filesizeformat }}</span>
+        </div>
+      </div>
+      <div class="hero-diagram">
+        <div class="diagram-step">
+          <span>1</span>
+          <div>
+            <strong>Upload</strong>
+            <p>Client sends the file to the cloud controller.</p>
+          </div>
+        </div>
+        <div class="diagram-step">
+          <span>2</span>
+          <div>
+            <strong>Segment</strong>
+            <p>The controller divides the file into fixed-size blocks.</p>
+          </div>
+        </div>
+        <div class="diagram-step">
+          <span>3</span>
+          <div>
+            <strong>Encrypt + Store</strong>
+            <p>Every block is encrypted before being written to HDFS or the fallback cloud store.</p>
+          </div>
+        </div>
+        <div class="diagram-step">
+          <span>4</span>
+          <div>
+            <strong>Download + Rebuild</strong>
+            <p>The controller verifies hashes, decrypts blocks, and reconstructs the file.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid">
+      <article class="metric-card">
+        <p class="metric-label">Files Stored</p>
+        <p class="metric-value">{{ total_files }}</p>
+      </article>
+      <article class="metric-card">
+        <p class="metric-label">Total Storage</p>
+        <p class="metric-value">{{ total_size|filesizeformat }}</p>
+      </article>
+      <article class="metric-card">
+        <p class="metric-label">Total Blocks</p>
+        <p class="metric-value">{{ total_blocks }}</p>
+      </article>
+      <article class="metric-card">
+        <p class="metric-label">Average Blocks/File</p>
+        <p class="metric-value">{{ avg_blocks }}</p>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel-card">
+        <div class="panel-head">
+          <div>
+            <p class="section-kicker">Cloud Ingestion</p>
+            <h2>Upload to the Controller</h2>
+          </div>
+          <div class="status-chip">{{ storage_mode }}</div>
+        </div>
+
+        <form id="uploadForm" class="upload-surface">
+          <label for="fileInput" class="upload-label">
+            <span class="upload-icon">+</span>
+            <span class="upload-title">Choose a file to upload</span>
+            <span class="upload-subtitle">The file will be segmented, encrypted, and stored automatically.</span>
+          </label>
+          <input id="fileInput" name="file" type="file" required>
+          <div class="upload-actions">
+            <button type="submit" class="action-button">Upload File</button>
+            <span id="selectedFile" class="subtle-note">No file selected</span>
+          </div>
+          <div id="progress-container" class="progress-wrap hidden">
+            <div class="progress-bar-shell">
+              <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <span id="progress-text" class="subtle-note">0%</span>
+          </div>
+        </form>
+      </article>
+
+      <article class="panel-card">
+        <p class="section-kicker">Controller Summary</p>
+        <h2>Implementation Details</h2>
+        <div class="detail-list">
+          <div class="detail-row">
+            <span>Storage backend</span>
+            <strong>{{ storage_mode }}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Block size</span>
+            <strong>{{ block_size|filesizeformat }}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Encryption</span>
+            <strong>{{ encryption_label }}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Integrity checks</span>
+            <strong>{{ integrity_label }}</strong>
+          </div>
+          <div class="detail-row">
+            <span>Metadata path</span>
+            <strong>utils/metadata</strong>
+          </div>
+          <div class="detail-row">
+            <span>Rebuild folder</span>
+            <strong>downloads/</strong>
+          </div>
+        </div>
+        <div id="status-box" class="status-box">
+          <p class="section-kicker">Live Status</p>
+          <p id="status-storage" class="status-main">Loading...</p>
+          <p id="status-extra" class="subtle-note"></p>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel-card">
+      <div class="table-head">
+        <div>
+          <p class="section-kicker">Stored Objects</p>
+          <h2>Encrypted File Registry</h2>
+        </div>
+        <div class="table-actions">
+          <input type="text" id="search" class="search-box" placeholder="Search files...">
+          <button id="refresh" class="action-button">Refresh</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="controller-table">
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Size</th>
+              <th>Blocks</th>
+              <th>Storage</th>
+              <th>Uploaded</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="files-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.dashboardConfig = {
+      storageMode: "{{ storage_mode }}",
+      blockSize: {{ block_size }},
+      encryption: "{{ encryption_label }}",
+      integrity: "{{ integrity_label }}"
+    };
+  </script>
+  <script src="/static/js/upload.js"></script>
+</body>
+</html>
