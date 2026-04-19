@@ -324,6 +324,10 @@ def status():
         "disk_free_gb": round(disk_usage.free / (1024**3), 1)
     })
 
+@app.route("/healthz", methods=["GET"])
+def healthz():
+    return jsonify({"status": "ok", "storage_mode": _status_label()}), 200
+
 @app.route("/api/files/<file_id>", methods=["DELETE"])
 def delete_file(file_id):
     try:
@@ -401,4 +405,5 @@ def payload_too_large(_error):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=True)
+    debug_mode = os.getenv("FLASK_DEBUG", "false").lower() == "true"
+    app.run(host="0.0.0.0", port=int(os.getenv("PORT", "5000")), debug=debug_mode)
