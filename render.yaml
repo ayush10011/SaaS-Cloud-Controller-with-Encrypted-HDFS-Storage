@@ -17,7 +17,7 @@ services:
       - key: MAX_CONTENT_LENGTH_MB
         value: "250"
       - key: HDFS_HOST
-        value: 127.0.0.1
+        value: hdfs-namenode.example.com
       - key: HDFS_PORT
         value: "9870"
       - key: HDFS_USER
