@@ -80,3 +80,45 @@ print(Fernet.generate_key().decode())
 - Run the controller on a machine reachable from your laboratory LAN.
 - Keep HDFS Namenode/DataNode services accessible to the controller machine.
 - Replace the default encryption key with your own key before submission/demo.
+
+## Deploy and host (Render quickest path)
+
+This repository already includes `render.yaml`, so you can deploy with Render Blueprint.
+
+1. Push this repository to GitHub.
+2. In Render, go to **New + → Blueprint** and connect the repository.
+3. Confirm service settings:
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `gunicorn app:app`
+   - Health check path: `/healthz`
+4. Configure environment variables:
+   - Required:
+     - `CLOUD_SECRET_KEY` (strong Fernet key)
+     - `USE_HDFS=false` (or `true` only when HDFS is reachable)
+   - Optional:
+     - `BLOCK_SIZE`
+     - `MAX_CONTENT_LENGTH_MB`
+     - `HDFS_HOST`
+     - `HDFS_PORT`
+     - `HDFS_USER`
+     - `HDFS_BASE_PATH`
+
+## True HDFS mode in production
+
+If you want encrypted blocks stored in HDFS in production:
+
+- Host this app where it has network access to HDFS NameNode/DataNodes (VM/container platform in your network or via private networking).
+- Set `USE_HDFS=true` and all `HDFS_*` variables.
+- Ensure firewall/network rules allow WebHDFS traffic.
+
+## Operational hardening checklist
+
+- Keep debug mode disabled in production (`FLASK_DEBUG=false`, default).
+- Rotate and securely store `CLOUD_SECRET_KEY` as a secret.
+- Use HTTPS (Render provides TLS on managed domains).
+- Use `/healthz` for health checks and monitor logs/alerts.
+
+## Storage persistence note
+
+When `USE_HDFS=false`, files are written to local folders (`uploads/`, `downloads/`, `utils/...`).
+On many PaaS platforms, local disk is ephemeral, so use HDFS mode or attach persistent storage.

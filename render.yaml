@@ -4,8 +4,23 @@ services:
     runtime: python
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
+    healthCheckPath: /healthz
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.0
+      - key: CLOUD_SECRET_KEY
+        sync: false
       - key: USE_HDFS
         value: "false"
+      - key: BLOCK_SIZE
+        value: "1048576"
+      - key: MAX_CONTENT_LENGTH_MB
+        value: "250"
+      - key: HDFS_HOST
+        value: 127.0.0.1
+      - key: HDFS_PORT
+        value: "9870"
+      - key: HDFS_USER
+        value: hadoop
+      - key: HDFS_BASE_PATH
+        value: /cloud-saas
